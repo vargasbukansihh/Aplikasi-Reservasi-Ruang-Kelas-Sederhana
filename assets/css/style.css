@@ -313,7 +313,7 @@ a { color: var(--text-link); }
 .col-status { width: 110px; }
 .col-aksi { width: 130px; }
 
-/* Aksi teks bergaris bawah (Edit / Hapus) */
+/* Aksi teks (Edit / Hapus) */
 .btn-aksi {
   padding: 4px 2px;
   border: 0;
@@ -321,8 +321,7 @@ a { color: var(--text-link); }
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
 }
 
 .btn-aksi:hover { color: var(--action-primary); }
