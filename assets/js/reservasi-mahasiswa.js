@@ -7,6 +7,7 @@
   var roomField = document.getElementById('field-ruang');
   var dateField = document.getElementById('field-tanggal');
   var startField = document.getElementById('field-jam-mulai');
+  var startFeedback = document.getElementById('feedback-jam-mulai');
   var endField = document.getElementById('field-jam-selesai');
   var purposeField = document.getElementById('field-keperluan');
 
@@ -26,9 +27,18 @@
   function validateReservation() {
     clearFormValidation();
     var isValid = true;
+    var startTimeIsPast = dateField.value === dateField.dataset.today
+      && startField.value
+      && startField.value <= dateField.dataset.currentTime;
+
     [roomField, dateField, startField, endField, purposeField].forEach(function (field) {
-      if (!field.checkValidity()) {
+      if (!field.checkValidity() || (field === startField && startTimeIsPast)) {
         field.classList.add('is-invalid');
+        if (field === startField) {
+          startFeedback.textContent = startField.value
+            ? 'Jam mulai harus setelah waktu saat ini.'
+            : 'Pilih jam mulai.';
+        }
         isValid = false;
       }
     });

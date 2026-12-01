@@ -75,6 +75,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $timesAreValid = preg_match($timePattern, $formValues['jam_mulai']) === 1
                 && preg_match($timePattern, $formValues['jam_selesai']) === 1
                 && $formValues['jam_selesai'] > $formValues['jam_mulai'];
+            $startTimeIsPast = $dateIsValid
+                && $formValues['tanggal'] === $today
+                && preg_match($timePattern, $formValues['jam_mulai']) === 1
+                && $formValues['jam_mulai'] <= $currentTime;
             $purposeIsValid = preg_match('/\A.{3,200}\z/us', $formValues['keperluan']) === 1;
 
             if (
@@ -83,9 +87,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 || !$timesAreValid
                 || !$purposeIsValid
                 || $formValues['tanggal'] < $today
-                || ($formValues['tanggal'] === $today && $formValues['jam_mulai'] <= $currentTime)
+                || $startTimeIsPast
             ) {
-                $noticeMessage = 'Periksa ruang, tanggal, jam, dan keperluan. Pengajuan harus untuk hari ini atau mendatang, jam mulai belum lewat, dan keperluan harus 3–200 karakter.';
+                $noticeMessage = $startTimeIsPast
+                    ? 'Jam mulai harus setelah waktu saat ini. Pilih jam mulai yang belum lewat.'
+                    : 'Periksa ruang, tanggal, jam, dan keperluan. Pengajuan harus untuk hari ini atau mendatang, jam mulai belum lewat, dan keperluan harus 3–200 karakter.';
                 $reopenModal = true;
             } else {
                 try {
@@ -356,7 +362,7 @@ $reservationStatusClasses = [
                 <input type="time" class="form-control tabular" id="field-jam-mulai" name="jam_mulai"
                        value="<?php echo $escapeHtml($formValues['jam_mulai']); ?>"
                        min="<?php echo $escapeHtml($formValues['tanggal'] === $today ? $currentTime : ''); ?>" required>
-                <div class="invalid-feedback">Pilih jam mulai.</div>
+                <div class="invalid-feedback" id="feedback-jam-mulai">Pilih jam mulai; untuk hari ini, waktunya harus belum lewat.</div>
               </div>
               <div>
                 <label for="field-jam-selesai" class="form-label">Jam Selesai <span class="text-danger" aria-hidden="true">*</span></label>
@@ -390,6 +396,6 @@ $reservationStatusClasses = [
 
   <script>window.reopenReservationModal = <?php echo $reopenModal ? 'true' : 'false'; ?>;</script>
   <script src="../assets/js/modal.js"></script>
-  <script src="../assets/js/reservasi-mahasiswa.js"></script>
+  <script src="../assets/js/reservasi-mahasiswa.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/reservasi-mahasiswa.js'); ?>"></script>
 </body>
 </html>
