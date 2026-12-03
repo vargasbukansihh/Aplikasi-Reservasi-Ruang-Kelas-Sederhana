@@ -8,7 +8,6 @@
 
   var formCari = document.getElementById('form-cari');
   var inputCari = document.getElementById('cari-kata');
-  var selectCariPeran = document.getElementById('cari-peran');
   var pagination = document.getElementById('pagination-pengguna');
   var infoHalaman = document.getElementById('info-halaman');
   var pageSize = 5;
@@ -25,7 +24,6 @@
     username: document.getElementById('field-username'),
     email: document.getElementById('field-email'),
     kelas: document.getElementById('field-kelas'),
-    role: document.getElementById('field-role'),
     password: document.getElementById('field-password')
   };
 
@@ -102,7 +100,6 @@
       currentPage = 1;
     }
     var kata = inputCari.value.trim().toLowerCase();
-    var peran = selectCariPeran.value;
     var semua = baris();
     var cocok = [];
 
@@ -115,8 +112,7 @@
       var cocokKata = !kata || nama.indexOf(kata) !== -1 ||
         nim.indexOf(kata) !== -1 || username.indexOf(kata) !== -1 ||
         email.indexOf(kata) !== -1;
-      var cocokPeran = !peran || tr.dataset.role === peran;
-      if (cocokKata && cocokPeran) {
+      if (cocokKata) {
         cocok.push(tr);
       }
     });
@@ -132,19 +128,19 @@
     kosong.hidden = cocok.length > 0;
     if (cocok.length === 0) {
       teksKosong.textContent = semua.length === 0
-        ? 'Belum ada data pengguna.'
-        : 'Tidak ada pengguna yang cocok dengan pencarian.';
+        ? 'Belum ada data mahasiswa.'
+        : 'Tidak ada mahasiswa yang cocok dengan pencarian.';
     }
 
     if (umpanBalik && semua.length > 0) {
       notifikasi(cocok.length > 0 ? 'info' : 'danger',
-        cocok.length > 0 ? cocok.length + ' pengguna ditemukan.' : 'Tidak ada pengguna yang cocok dengan pencarian.');
+        cocok.length > 0 ? cocok.length + ' mahasiswa ditemukan.' : 'Tidak ada mahasiswa yang cocok dengan pencarian.');
     }
 
     infoHalaman.textContent = cocok.length
       ? 'Menampilkan ' + (startIndex + 1) + '–' + Math.min(startIndex + pageSize, cocok.length) +
-        ' dari ' + cocok.length + ' pengguna'
-      : 'Tidak ada data pengguna untuk ditampilkan.';
+        ' dari ' + cocok.length + ' mahasiswa'
+      : 'Tidak ada data mahasiswa untuk ditampilkan.';
     renderPagination(pageCount);
   }
 
@@ -153,7 +149,6 @@
     terapkanFilter(true, true);
   });
   inputCari.addEventListener('input', function () { terapkanFilter(false, true); });
-  selectCariPeran.addEventListener('change', function () { terapkanFilter(true, true); });
 
   pagination.addEventListener('click', function (event) {
     var link = event.target.closest('a[data-page]');
@@ -176,7 +171,7 @@
   }
 
   function sesuaikanNim() {
-    fields.nim.required = fields.role.value === 'mahasiswa';
+    fields.nim.required = true;
   }
 
   function validasi() {
@@ -193,7 +188,7 @@
     if (!fields.nama.value) { tandai(fields.nama, 'Nama lengkap wajib diisi.'); }
 
     fields.nim.value = fields.nim.value.trim();
-    if (fields.role.value === 'mahasiswa' && !fields.nim.value) {
+    if (!fields.nim.value) {
       tandai(fields.nim, 'NIM wajib diisi untuk mahasiswa.');
     }
 
@@ -207,8 +202,6 @@
 
     fields.kelas.value = fields.kelas.value.trim();
     if (fields.kelas.value.length > 20) { tandai(fields.kelas, 'Kelas maksimal 20 karakter.'); }
-
-    if (!fields.role.value) { tandai(fields.role, 'Peran wajib dipilih.'); }
 
     if (!fieldId.value && !fields.password.value) {
       tandai(fields.password, 'Password wajib diisi untuk akun baru.');
@@ -234,7 +227,7 @@
 
   /* ---------- Modal tambah / ubah / hapus ---------- */
   function modeTambah() {
-    judulModal.textContent = 'Tambah Pengguna';
+    judulModal.textContent = 'Tambah Mahasiswa';
     btnSimpan.textContent = 'Simpan';
     formPengguna.reset();
     formPengguna.action = '../db/tambah_pengguna.php';
@@ -245,7 +238,7 @@
   }
 
   function modeUbah(data) {
-    judulModal.textContent = 'Ubah Pengguna';
+    judulModal.textContent = 'Ubah Mahasiswa';
     btnSimpan.textContent = 'Simpan Perubahan';
     formPengguna.action = '../db/edit_pengguna.php';
     bersihkanValidasi();
@@ -255,7 +248,6 @@
     fields.username.value = data.username || '';
     fields.email.value = data.email || '';
     fields.kelas.value = data.kelas || '';
-    fields.role.value = data.role || '';
     fields.password.value = '';
     fields.password.required = false;
     sesuaikanNim();
@@ -274,7 +266,7 @@
 
     if (hapus) {
       hapusId.value = hapus.dataset.id || '';
-      hapusRingkasan.textContent = [hapus.dataset.nama, hapus.dataset.nim, hapus.dataset.username, hapus.dataset.role]
+      hapusRingkasan.textContent = [hapus.dataset.nama, hapus.dataset.nim, hapus.dataset.username]
         .filter(Boolean).join('  ·  ');
       window.AppModal.show(modalHapus, hapus);
     }
@@ -295,12 +287,10 @@
     if (!hapusId.value) { e.preventDefault(); }
   });
 
-  fields.role.addEventListener('change', sesuaikanNim);
-
   terapkanFilter(false, true);
   if (window.reopenUserModal) {
     var isEditing = Boolean(fieldId.value);
-    judulModal.textContent = isEditing ? 'Ubah Pengguna' : 'Tambah Pengguna';
+    judulModal.textContent = isEditing ? 'Ubah Mahasiswa' : 'Tambah Mahasiswa';
     btnSimpan.textContent = isEditing ? 'Simpan Perubahan' : 'Simpan';
     fields.password.required = !isEditing;
     sesuaikanNim();

@@ -11,15 +11,15 @@ if (!isset($_SESSION['csrf_mahasiswa_reservasi']) || !is_string($_SESSION['csrf_
     $_SESSION['csrf_mahasiswa_reservasi'] = bin2hex(random_bytes(32));
 }
 $csrfToken = $_SESSION['csrf_mahasiswa_reservasi'];
-$currentDateTime = $conn->query(
-    'SELECT CURDATE() AS today, CURTIME() AS time'
-)->fetch(PDO::FETCH_ASSOC);
-$today = (string) $currentDateTime['today'];
-$currentTime = substr((string) $currentDateTime['time'], 0, 5);
+$jakartaNow = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+$today = $jakartaNow->format('Y-m-d');
+$currentTime = $jakartaNow->format('H:i');
 $roomRows = $conn->query(
     'SELECT id_ruang, nama_ruang FROM ruang WHERE status_aktif = 1 ORDER BY nama_ruang ASC'
 )->fetchAll(PDO::FETCH_ASSOC);
 $formValues = [
+    'id_reservasi' => '',
+    'action' => 'create',
     'ruang' => '',
     'tanggal' => '',
     'jam_mulai' => '',
@@ -32,13 +32,70 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $noticeType = 'danger';
     $reopenModal = false;
     $action = $_POST['action'] ?? '';
+    $rawReservationId = $_POST['id_reservasi'] ?? '';
     $rawToken = $_POST['csrf_token'] ?? '';
     unset($_SESSION['student_reservation_form'], $_SESSION['student_reservation_reopen']);
 
     if (!is_string($rawToken) || !hash_equals($csrfToken, $rawToken)) {
         $noticeMessage = 'Permintaan tidak valid. Muat ulang halaman lalu coba kembali.';
-    } elseif (!is_string($action) || $action !== 'create') {
-        $noticeMessage = 'Aksi tidak valid. Mahasiswa hanya dapat mengajukan reservasi.';
+    } elseif (!is_string($action) || !in_array($action, ['create', 'update', 'delete'], true)) {
+        $noticeMessage = 'Aksi reservasi tidak valid.';
+    } elseif ($action === 'delete') {
+        $reservationId = is_string($rawReservationId)
+            ? filter_var(
+                $rawReservationId,
+                FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 1, 'max_range' => 2147483647]]
+            )
+            : false;
+
+        if ($reservationId === false) {
+            $noticeMessage = 'Reservasi tidak valid.';
+        } else {
+            try {
+                $conn->beginTransaction();
+                $deletableReservation = $conn->prepare(
+                    "SELECT id_reservasi FROM reservasi
+                     WHERE id_reservasi = :reservation_id
+                       AND id_pengguna = :student_id
+                       AND status = 'diajukan'
+                     FOR UPDATE"
+                );
+                $deletableReservation->execute([
+                    'reservation_id' => $reservationId,
+                    'student_id' => $studentId,
+                ]);
+                if (!$deletableReservation->fetchColumn()) {
+                    $conn->rollBack();
+                    $noticeMessage = 'Reservasi tidak ditemukan atau sudah diproses. Hanya pengajuan berstatus Diajukan yang dapat dihapus.';
+                } else {
+                    $deleteReservation = $conn->prepare(
+                        "DELETE FROM reservasi
+                         WHERE id_reservasi = :reservation_id
+                           AND id_pengguna = :student_id
+                           AND status = 'diajukan'"
+                    );
+                    $deleteReservation->execute([
+                        'reservation_id' => $reservationId,
+                        'student_id' => $studentId,
+                    ]);
+                    if ($deleteReservation->rowCount() !== 1) {
+                        $conn->rollBack();
+                        $noticeMessage = 'Reservasi tidak ditemukan atau sudah diproses. Hanya pengajuan berstatus Diajukan yang dapat dihapus.';
+                    } else {
+                        $conn->commit();
+                        $noticeMessage = 'Reservasi berhasil dihapus.';
+                        $noticeType = 'success';
+                    }
+                }
+            } catch (PDOException $exception) {
+                if ($conn->inTransaction()) {
+                    $conn->rollBack();
+                }
+                error_log('Student reservation deletion failed: ' . $exception->getMessage());
+                $noticeMessage = 'Reservasi tidak dapat dihapus karena terjadi kesalahan database.';
+            }
+        }
     } else {
         $rawRoomId = $_POST['id_ruang'] ?? '';
         $rawDate = $_POST['tanggal'] ?? '';
@@ -52,10 +109,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             || !is_string($rawStart)
             || !is_string($rawEnd)
             || !is_string($rawPurpose)
+            || !is_string($rawReservationId)
         ) {
             $noticeMessage = 'Data reservasi tidak valid.';
         } else {
             $formValues = [
+                'id_reservasi' => trim($rawReservationId),
+                'action' => $action,
                 'ruang' => trim($rawRoomId),
                 'tanggal' => trim($rawDate),
                 'jam_mulai' => trim($rawStart),
@@ -75,6 +135,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $timesAreValid = preg_match($timePattern, $formValues['jam_mulai']) === 1
                 && preg_match($timePattern, $formValues['jam_selesai']) === 1
                 && $formValues['jam_selesai'] > $formValues['jam_mulai'];
+            $reservationId = $action === 'update'
+                ? filter_var(
+                    $formValues['id_reservasi'],
+                    FILTER_VALIDATE_INT,
+                    ['options' => ['min_range' => 1, 'max_range' => 2147483647]]
+                )
+                : null;
             $startTimeIsPast = $dateIsValid
                 && $formValues['tanggal'] === $today
                 && preg_match($timePattern, $formValues['jam_mulai']) === 1
@@ -83,6 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (
                 $roomId === false
+                || ($action === 'update' && $reservationId === false)
                 || !$dateIsValid
                 || !$timesAreValid
                 || !$purposeIsValid
@@ -91,7 +159,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ) {
                 $noticeMessage = $startTimeIsPast
                     ? 'Jam mulai harus setelah waktu saat ini. Pilih jam mulai yang belum lewat.'
-                    : 'Periksa ruang, tanggal, jam, dan keperluan. Pengajuan harus untuk hari ini atau mendatang, jam mulai belum lewat, dan keperluan harus 3–200 karakter.';
+                    : (!$timesAreValid && preg_match($timePattern, $formValues['jam_mulai']) === 1
+                        && preg_match($timePattern, $formValues['jam_selesai']) === 1
+                        ? 'Jam mulai harus lebih awal dari jam selesai.'
+                        : 'Periksa ruang, tanggal, jam, dan keperluan. Pengajuan harus untuk hari ini atau mendatang, jam mulai belum lewat, dan keperluan harus 3–200 karakter.');
                 $reopenModal = true;
             } else {
                 try {
@@ -106,6 +177,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $conn->rollBack();
                         $noticeMessage = 'Ruang tidak ditemukan atau sudah tidak aktif.';
                         $reopenModal = true;
+                    } elseif ($action === 'update') {
+                        $editableReservation = $conn->prepare(
+                            "SELECT id_reservasi FROM reservasi
+                             WHERE id_reservasi = :reservation_id
+                               AND id_pengguna = :student_id
+                               AND status = 'diajukan'
+                             FOR UPDATE"
+                        );
+                        $editableReservation->execute([
+                            'reservation_id' => $reservationId,
+                            'student_id' => $studentId,
+                        ]);
+                        if (!$editableReservation->fetchColumn()) {
+                            $conn->rollBack();
+                            $noticeMessage = 'Reservasi tidak ditemukan atau sudah diproses. Hanya pengajuan berstatus Diajukan yang dapat diedit.';
+                        } else {
+                            $update = $conn->prepare(
+                                "UPDATE reservasi
+                                 SET id_ruang = :room_id, tanggal = :reservation_date,
+                                     jam_mulai = :start_time, jam_selesai = :end_time,
+                                     keperluan = :purpose
+                                 WHERE id_reservasi = :reservation_id
+                                   AND id_pengguna = :student_id
+                                   AND status = 'diajukan'"
+                            );
+                            $update->execute([
+                                'room_id' => $roomId,
+                                'reservation_date' => $formValues['tanggal'],
+                                'start_time' => $formValues['jam_mulai'] . ':00',
+                                'end_time' => $formValues['jam_selesai'] . ':00',
+                                'purpose' => $formValues['keperluan'],
+                                'reservation_id' => $reservationId,
+                                'student_id' => $studentId,
+                            ]);
+                            $conn->commit();
+                            $noticeMessage = 'Perubahan reservasi berhasil disimpan.';
+                            $noticeType = 'success';
+                        }
                     } else {
                         $insert = $conn->prepare(
                             'INSERT INTO reservasi
@@ -129,8 +238,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($conn->inTransaction()) {
                         $conn->rollBack();
                     }
-                    error_log('Student reservation submission failed: ' . $exception->getMessage());
-                    $noticeMessage = 'Pengajuan reservasi tidak dapat disimpan karena terjadi kesalahan database.';
+                    error_log('Student reservation save failed: ' . $exception->getMessage());
+                    $noticeMessage = 'Reservasi tidak dapat disimpan karena terjadi kesalahan database.';
                     $reopenModal = true;
                 }
             }
@@ -177,7 +286,8 @@ $studentName = isset($_SESSION['nama']) && is_string($_SESSION['nama'])
     ? $_SESSION['nama']
     : 'Mahasiswa';
 $reservationRowsStatement = $conn->prepare(
-    'SELECT r.id_reservasi, r.tanggal, r.jam_mulai, r.jam_selesai, r.keperluan, r.status, ru.nama_ruang
+    'SELECT r.id_reservasi, r.id_ruang, r.tanggal, r.jam_mulai, r.jam_selesai,
+            r.keperluan, r.status, ru.nama_ruang
      FROM reservasi r
      INNER JOIN ruang ru ON ru.id_ruang = r.id_ruang
      WHERE r.id_pengguna = :student_id
@@ -293,6 +403,7 @@ $reservationStatusClasses = [
                   <th scope="col">Jam</th>
                   <th scope="col">Keperluan</th>
                   <th scope="col">Status</th>
+                  <th scope="col">Aksi</th>
                 </tr>
               </thead>
               <tbody id="tabel-reservasi">
@@ -311,6 +422,31 @@ $reservationStatusClasses = [
                     <td class="tabular"><?php echo $escapeHtml($startTime . '–' . $endTime); ?></td>
                     <td><?php echo $escapeHtml((string) $reservation['keperluan']); ?></td>
                     <td><span class="badge-status reservation-status <?php echo $escapeHtml($statusClass); ?>"><?php echo $escapeHtml($statusLabel); ?></span></td>
+                    <td>
+                      <?php if ($status === 'diajukan'): ?>
+                        <div class="d-flex flex-wrap gap-2">
+                          <button type="button" class="btn btn-outline-secondary btn-sm"
+                                  data-reservation-edit
+                                  data-id="<?php echo $escapeHtml((string) $reservation['id_reservasi']); ?>"
+                                  data-room="<?php echo $escapeHtml((string) $reservation['id_ruang']); ?>"
+                                  data-date="<?php echo $escapeHtml((string) $reservation['tanggal']); ?>"
+                                  data-start="<?php echo $escapeHtml($startTime); ?>"
+                                  data-end="<?php echo $escapeHtml($endTime); ?>"
+                                  data-purpose="<?php echo $escapeHtml((string) $reservation['keperluan']); ?>">
+                            Edit
+                          </button>
+                          <button type="button" class="btn btn-outline-danger btn-sm"
+                                  data-reservation-delete
+                                  data-id="<?php echo $escapeHtml((string) $reservation['id_reservasi']); ?>"
+                                  data-room="<?php echo $escapeHtml((string) $reservation['nama_ruang']); ?>"
+                                  data-date="<?php echo $escapeHtml($formattedDate ? $formattedDate->format('d/m/Y') : (string) $reservation['tanggal']); ?>">
+                            Hapus
+                          </button>
+                        </div>
+                      <?php else: ?>
+                        <span class="text-secondary-token">—</span>
+                      <?php endif; ?>
+                    </td>
                   </tr>
                 <?php endforeach; ?>
               </tbody>
@@ -330,7 +466,9 @@ $reservationStatusClasses = [
       <div class="modal-content">
         <form id="form-reservasi" method="post" action="reservasi.php" novalidate>
           <input type="hidden" name="csrf_token" value="<?php echo $escapeHtml($csrfToken); ?>">
-          <input type="hidden" name="action" value="create">
+          <input type="hidden" name="action" id="field-action" value="<?php echo $escapeHtml($formValues['action']); ?>">
+          <input type="hidden" name="id_reservasi" id="field-id-reservasi"
+                 value="<?php echo $escapeHtml($formValues['id_reservasi']); ?>">
           <div class="modal-header">
             <h2 class="modal-title" id="judul-modal-reservasi">Ajukan Reservasi</h2>
             <button type="button" class="btn-close" data-modal-dismiss aria-label="Tutup"></button>
@@ -361,18 +499,21 @@ $reservationStatusClasses = [
                 <label for="field-jam-mulai" class="form-label">Jam Mulai <span class="text-danger" aria-hidden="true">*</span></label>
                 <input type="time" class="form-control tabular" id="field-jam-mulai" name="jam_mulai"
                        value="<?php echo $escapeHtml($formValues['jam_mulai']); ?>"
-                       min="<?php echo $escapeHtml($formValues['tanggal'] === $today ? $currentTime : ''); ?>" required>
+                       lang="id" step="60"
+                       min="<?php echo $escapeHtml($formValues['tanggal'] === $today ? $currentTime : ''); ?>"
+                       max="<?php echo $escapeHtml($formValues['jam_selesai']); ?>" required>
                 <div class="invalid-feedback" id="feedback-jam-mulai">Pilih jam mulai; untuk hari ini, waktunya harus belum lewat.</div>
               </div>
               <div>
                 <label for="field-jam-selesai" class="form-label">Jam Selesai <span class="text-danger" aria-hidden="true">*</span></label>
                 <input type="time" class="form-control tabular" id="field-jam-selesai" name="jam_selesai"
-                       value="<?php echo $escapeHtml($formValues['jam_selesai']); ?>" required>
+                       value="<?php echo $escapeHtml($formValues['jam_selesai']); ?>"
+                       lang="id" step="60" min="<?php echo $escapeHtml($formValues['jam_mulai']); ?>" required>
                 <div class="invalid-feedback">Pilih jam selesai.</div>
               </div>
             </div>
             <div class="invalid-feedback reservation-time-error" id="err-jam-reservasi" role="alert">
-              Jam selesai harus lebih besar dari jam mulai.
+              Jam mulai harus lebih awal dari jam selesai.
             </div>
             <div>
               <label for="field-keperluan" class="form-label">Keperluan <span class="text-danger" aria-hidden="true">*</span></label>
@@ -387,7 +528,35 @@ $reservationStatusClasses = [
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-modal-dismiss>Batal</button>
-            <button type="submit" class="btn btn-primary">Ajukan Reservasi</button>
+            <button type="submit" class="btn btn-primary" id="btn-simpan-reservasi">
+              <?php echo $formValues['action'] === 'update' ? 'Simpan Perubahan' : 'Ajukan Reservasi'; ?>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-hapus-reservasi" tabindex="-1"
+       aria-labelledby="judul-modal-hapus-reservasi" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="form-hapus-reservasi" method="post" action="reservasi.php">
+          <input type="hidden" name="csrf_token" value="<?php echo $escapeHtml($csrfToken); ?>">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="id_reservasi" id="hapus-id-reservasi">
+          <div class="modal-header">
+            <h2 class="modal-title" id="judul-modal-hapus-reservasi">Hapus Reservasi</h2>
+            <button type="button" class="btn-close" data-modal-dismiss aria-label="Tutup"></button>
+          </div>
+          <div class="modal-body">
+            <p class="mb-0">Anda yakin ingin menghapus pengajuan reservasi berikut?</p>
+            <div class="confirm-box" id="hapus-ringkasan-reservasi"></div>
+            <p class="confirm-warning">Tindakan ini tidak dapat dibatalkan.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-modal-dismiss>Batal</button>
+            <button type="submit" class="btn btn-danger">Hapus Reservasi</button>
           </div>
         </form>
       </div>

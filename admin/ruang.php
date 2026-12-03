@@ -104,12 +104,7 @@ $roomsJson = json_encode(
           </li>
           <li class="nav-item">
             <a class="nav-link" href="data_pengguna.php">
-              <i class="fa-solid fa-users" aria-hidden="true"></i>Pengguna
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="reservasi.php">
-              <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>Reservasi
+              <i class="fa-solid fa-users" aria-hidden="true"></i>Mahasiswa
             </a>
           </li>
           <li class="nav-item">

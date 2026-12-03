@@ -169,8 +169,7 @@ $chartDescription = $reportRows
         <ul class="nav flex-column gap-1">
           <li class="nav-item"><a class="nav-link" href="dasboard1.php"><i class="fa-solid fa-gauge" aria-hidden="true"></i>Dashboard</a></li>
           <li class="nav-item"><a class="nav-link" href="ruang.php"><i class="fa-solid fa-building" aria-hidden="true"></i>Ruang</a></li>
-          <li class="nav-item"><a class="nav-link" href="data_pengguna.php"><i class="fa-solid fa-users" aria-hidden="true"></i>Pengguna</a></li>
-          <li class="nav-item"><a class="nav-link" href="reservasi.php"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i>Reservasi</a></li>
+          <li class="nav-item"><a class="nav-link" href="data_pengguna.php"><i class="fa-solid fa-users" aria-hidden="true"></i>Mahasiswa</a></li>
           <li class="nav-item"><a class="nav-link" href="jadwal.php"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>Jadwal</a></li>
           <li class="nav-item">
             <a class="nav-link active" href="rekapitulasi.php" aria-current="page">

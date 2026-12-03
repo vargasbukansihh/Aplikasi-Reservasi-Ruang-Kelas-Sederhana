@@ -75,7 +75,6 @@ $formValues = [
     <section class="card-surface login-card register-card" aria-labelledby="judul-registrasi">
       <header class="login-card-heading">
         <h1 id="judul-registrasi">Daftar Akun</h1>
-        <p>Buat akun mahasiswa untuk mengajukan reservasi ruang.</p>
       </header>
 
       <div id="pesan-registrasi" class="login-feedback" role="alert" aria-live="polite"

@@ -44,7 +44,6 @@ $formValues = [
     'username' => '',
     'email' => '',
     'kelas' => '',
-    'role' => '',
 ];
 $rawId = $_POST['id'] ?? '';
 $rawNim = $_POST['nim'] ?? '';
@@ -52,7 +51,6 @@ $rawName = $_POST['nama'] ?? '';
 $rawUsername = $_POST['username'] ?? '';
 $rawEmail = $_POST['email'] ?? '';
 $rawClass = $_POST['kelas'] ?? '';
-$rawRole = $_POST['role'] ?? '';
 $rawPassword = $_POST['password'] ?? '';
 
 if (
@@ -62,10 +60,9 @@ if (
     || !is_string($rawUsername)
     || !is_string($rawEmail)
     || !is_string($rawClass)
-    || !is_string($rawRole)
     || !is_string($rawPassword)
 ) {
-    $redirect('Data pengguna tidak valid.', 'danger', $formValues, true);
+    $redirect('Data mahasiswa tidak valid.', 'danger');
 }
 
 $formValues = [
@@ -75,13 +72,31 @@ $formValues = [
     'username' => trim($rawUsername),
     'email' => trim($rawEmail),
     'kelas' => trim($rawClass),
-    'role' => trim($rawRole),
 ];
 $userId = filter_var(
     $formValues['id'],
     FILTER_VALIDATE_INT,
     ['options' => ['min_range' => 1, 'max_range' => 2147483647]]
 );
+if ($userId === false) {
+    $redirect('ID mahasiswa tidak valid.', 'danger');
+}
+
+try {
+    $existingStatement = $conn->prepare(
+        "SELECT id_pengguna FROM pengguna
+         WHERE id_pengguna = :id AND role = 'mahasiswa'"
+    );
+    $existingStatement->execute(['id' => $userId]);
+    $existingUser = $existingStatement->fetch(PDO::FETCH_ASSOC);
+} catch (PDOException $exception) {
+    error_log('User lookup failed: ' . $exception->getMessage());
+    $redirect('Data mahasiswa tidak dapat diproses karena terjadi kesalahan database.', 'danger');
+}
+if (!$existingUser) {
+    $redirect('Mahasiswa yang akan diubah tidak ditemukan.', 'danger');
+}
+
 $hasValidTextLength = static function (string $value, int $max, bool $allowEmpty = false): bool {
     if ($value === '') {
         return $allowEmpty;
@@ -89,9 +104,7 @@ $hasValidTextLength = static function (string $value, int $max, bool $allowEmpty
 
     return preg_match('/\A.{1,' . $max . '}\z/us', $value) === 1;
 };
-$nimIsValid = $formValues['role'] === 'admin'
-    ? $hasValidTextLength($formValues['nim'], 20, true)
-    : $hasValidTextLength($formValues['nim'], 20);
+$nimIsValid = $hasValidTextLength($formValues['nim'], 20);
 $passwordIsValid = $rawPassword === ''
     || (
         strlen($rawPassword) <= 72
@@ -99,18 +112,16 @@ $passwordIsValid = $rawPassword === ''
     );
 
 if (
-    $userId === false
-    || !$hasValidTextLength($formValues['nama'], 100)
+    !$hasValidTextLength($formValues['nama'], 100)
     || !$hasValidTextLength($formValues['username'], 100)
     || !$hasValidTextLength($formValues['email'], 254)
     || filter_var($formValues['email'], FILTER_VALIDATE_EMAIL) === false
     || !$hasValidTextLength($formValues['kelas'], 20, true)
     || !$nimIsValid
-    || !in_array($formValues['role'], ['admin', 'mahasiswa'], true)
     || !$passwordIsValid
 ) {
     $redirect(
-        'Periksa nama, username, email, NIM, kelas, peran, dan password. NIM wajib untuk mahasiswa; password baru minimal 8 karakter dan maksimal 72 byte.',
+        'Periksa nama, username, email, NIM, kelas, dan password. NIM wajib untuk mahasiswa; password baru minimal 8 karakter dan maksimal 72 byte.',
         'danger',
         $formValues,
         true
@@ -118,30 +129,6 @@ if (
 }
 
 try {
-    $existingStatement = $conn->prepare(
-        'SELECT role FROM pengguna WHERE id_pengguna = :id'
-    );
-    $existingStatement->execute(['id' => $userId]);
-    $existingUser = $existingStatement->fetch(PDO::FETCH_ASSOC);
-    if (!$existingUser) {
-        $redirect('Pengguna yang akan diubah tidak ditemukan.', 'danger', $formValues, true);
-    }
-
-    if (
-        $existingUser['role'] === 'admin'
-        && $formValues['role'] !== 'admin'
-        && (int) $conn->query(
-            "SELECT COUNT(*) FROM pengguna WHERE role = 'admin'"
-        )->fetchColumn() <= 1
-    ) {
-        $redirect(
-            'Peran admin terakhir tidak dapat diubah menjadi mahasiswa.',
-            'danger',
-            $formValues,
-            true
-        );
-    }
-
     $duplicateUsername = $conn->prepare(
         'SELECT 1 FROM pengguna
          WHERE username = :username AND id_pengguna <> :id
@@ -192,7 +179,7 @@ try {
         $statement = $conn->prepare(
             'UPDATE pengguna
              SET nim = :nim, nama = :nama, username = :username, email = :email,
-                 password = :password, kelas = :kelas, role = :role
+                 password = :password, kelas = :kelas
              WHERE id_pengguna = :id'
         );
         $statement->execute([
@@ -202,14 +189,13 @@ try {
             'email' => $formValues['email'],
             'password' => $passwordHash,
             'kelas' => $formValues['kelas'],
-            'role' => $formValues['role'],
             'id' => $userId,
         ]);
     } else {
         $statement = $conn->prepare(
             'UPDATE pengguna
              SET nim = :nim, nama = :nama, username = :username, email = :email,
-                 kelas = :kelas, role = :role
+                 kelas = :kelas
              WHERE id_pengguna = :id'
         );
         $statement->execute([
@@ -218,7 +204,6 @@ try {
             'username' => $formValues['username'],
             'email' => $formValues['email'],
             'kelas' => $formValues['kelas'],
-            'role' => $formValues['role'],
             'id' => $userId,
         ]);
     }
@@ -226,12 +211,8 @@ try {
     error_log('User update failed: ' . $exception->getMessage());
     $message = $exception->getCode() === '23000'
         ? 'Username, email, atau NIM tersebut sudah digunakan.'
-        : 'Pengguna tidak dapat diubah karena terjadi kesalahan database.';
+        : 'Mahasiswa tidak dapat diubah karena terjadi kesalahan database.';
     $redirect($message, 'danger', $formValues, true);
 }
 
-if ($userId === (int) $_SESSION['id_pengguna']) {
-    $_SESSION['nama'] = $formValues['nama'];
-    $_SESSION['role'] = $formValues['role'];
-}
-$redirect('Perubahan pengguna berhasil disimpan.');
+$redirect('Perubahan data mahasiswa berhasil disimpan.');

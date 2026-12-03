@@ -101,7 +101,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <section class="card-surface login-card" aria-labelledby="judul-login">
       <header class="login-card-heading">
         <h1 id="judul-login">Login</h1>
-        <p>Gunakan akun Anda untuk mengakses aplikasi.</p>
       </header>
 
       <div id="pesan-login" class="login-feedback" role="status" aria-live="polite"

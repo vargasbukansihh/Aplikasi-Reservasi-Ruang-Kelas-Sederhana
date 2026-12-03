@@ -44,14 +44,13 @@ $formValues = [
     'username' => '',
     'email' => '',
     'kelas' => '',
-    'role' => '',
+    'role' => 'mahasiswa',
 ];
 $rawNim = $_POST['nim'] ?? '';
 $rawName = $_POST['nama'] ?? '';
 $rawUsername = $_POST['username'] ?? '';
 $rawEmail = $_POST['email'] ?? '';
 $rawClass = $_POST['kelas'] ?? '';
-$rawRole = $_POST['role'] ?? '';
 $rawPassword = $_POST['password'] ?? '';
 
 if (
@@ -60,10 +59,9 @@ if (
     || !is_string($rawUsername)
     || !is_string($rawEmail)
     || !is_string($rawClass)
-    || !is_string($rawRole)
     || !is_string($rawPassword)
 ) {
-    $redirect('Data pengguna tidak valid.', 'danger', $formValues, true);
+    $redirect('Data mahasiswa tidak valid.', 'danger', $formValues, true);
 }
 
 $formValues = [
@@ -73,7 +71,7 @@ $formValues = [
     'username' => trim($rawUsername),
     'email' => trim($rawEmail),
     'kelas' => trim($rawClass),
-    'role' => trim($rawRole),
+    'role' => 'mahasiswa',
 ];
 $hasValidTextLength = static function (string $value, int $max, bool $allowEmpty = false): bool {
     if ($value === '') {
@@ -82,9 +80,7 @@ $hasValidTextLength = static function (string $value, int $max, bool $allowEmpty
 
     return preg_match('/\A.{1,' . $max . '}\z/us', $value) === 1;
 };
-$nimIsValid = $formValues['role'] === 'admin'
-    ? $hasValidTextLength($formValues['nim'], 20, true)
-    : $hasValidTextLength($formValues['nim'], 20);
+$nimIsValid = $hasValidTextLength($formValues['nim'], 20);
 $passwordIsValid = strlen($rawPassword) <= 72
     && preg_match('/\A.{8,}\z/us', $rawPassword) === 1;
 
@@ -95,11 +91,10 @@ if (
     || filter_var($formValues['email'], FILTER_VALIDATE_EMAIL) === false
     || !$hasValidTextLength($formValues['kelas'], 20, true)
     || !$nimIsValid
-    || !in_array($formValues['role'], ['admin', 'mahasiswa'], true)
     || !$passwordIsValid
 ) {
     $redirect(
-        'Periksa nama, username, email, NIM, kelas, peran, dan password. NIM wajib untuk mahasiswa; password minimal 8 karakter dan maksimal 72 byte.',
+        'Periksa nama, username, email, NIM, kelas, dan password. NIM wajib untuk mahasiswa; password minimal 8 karakter dan maksimal 72 byte.',
         'danger',
         $formValues,
         true
@@ -155,8 +150,8 @@ try {
     error_log('User creation failed: ' . $exception->getMessage());
     $message = $exception->getCode() === '23000'
         ? 'Username, email, atau NIM tersebut sudah digunakan.'
-        : 'Pengguna tidak dapat ditambahkan karena terjadi kesalahan database.';
+        : 'Mahasiswa tidak dapat ditambahkan karena terjadi kesalahan database.';
     $redirect($message, 'danger', $formValues, true);
 }
 
-$redirect('Pengguna berhasil ditambahkan.');
+$redirect('Mahasiswa berhasil ditambahkan.');

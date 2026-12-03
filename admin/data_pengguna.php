@@ -25,7 +25,6 @@ $formValues = [
     'username' => '',
     'email' => '',
     'kelas' => '',
-    'role' => '',
 ];
 $escapeHtml = static function (string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -43,9 +42,10 @@ if (is_array($storedFormValues)) {
 }
 
 $users = $conn->query(
-    'SELECT id_pengguna, nim, nama, username, email, kelas, role
+    "SELECT id_pengguna, nim, nama, username, email, kelas
      FROM pengguna
-     ORDER BY id_pengguna DESC'
+     WHERE role = 'mahasiswa'
+     ORDER BY id_pengguna DESC"
 )->fetchAll(PDO::FETCH_ASSOC);
 $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
 ?>
@@ -55,7 +55,7 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Data Pengguna - Reservasi Kelas</title>
+  <title>Data Mahasiswa - Reservasi Kelas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -87,12 +87,7 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
           </li>
           <li class="nav-item">
             <a class="nav-link active" href="data_pengguna.php" aria-current="page">
-              <i class="fa-solid fa-users" aria-hidden="true"></i>Pengguna
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="reservasi.php">
-              <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>Reservasi
+              <i class="fa-solid fa-users" aria-hidden="true"></i>Mahasiswa
             </a>
           </li>
           <li class="nav-item">
@@ -119,7 +114,7 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
         <nav aria-label="Breadcrumb">
           <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="dasboard1.php">Admin</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Pengguna</li>
+            <li class="breadcrumb-item active" aria-current="page">Mahasiswa</li>
           </ol>
         </nav>
         <div class="user-chip">
@@ -131,12 +126,12 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
 
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
           <div>
-            <h1 class="page-title">Data Pengguna</h1>
-            <p class="page-subtitle">Kelola pengguna / peminjam</p>
+            <h1 class="page-title">Data Mahasiswa</h1>
+            <p class="page-subtitle">Kelola Mahasiswa / peminjam</p>
           </div>
           <button type="button" class="btn btn-primary" id="btn-tambah"
                   data-modal-target="#modal-pengguna">
-            <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Tambah Pengguna
+            <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Tambah Mahasiswa
           </button>
         </div>
 
@@ -153,20 +148,12 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
 
         <!-- Pencarian dan filter -->
         <section aria-labelledby="judul-cari">
-          <h2 class="visually-hidden" id="judul-cari">Cari dan filter pengguna</h2>
+          <h2 class="visually-hidden" id="judul-cari">Cari dan filter mahasiswa</h2>
           <form class="card-surface filter-card" id="form-cari" role="search" novalidate>
             <div class="filter-field">
-              <label for="cari-kata" class="form-label">Cari Pengguna</label>
+              <label for="cari-kata" class="form-label">Cari Mahasiswa</label>
               <input type="search" class="form-control" id="cari-kata" name="q"
                      placeholder="Nama / NIM / username / email..." autocomplete="off">
-            </div>
-            <div class="filter-field">
-              <label for="cari-peran" class="form-label">Peran</label>
-              <select class="form-select" id="cari-peran" name="peran">
-                <option value="">Semua peran</option>
-                <option value="mahasiswa">Mahasiswa</option>
-                <option value="admin">Admin</option>
-              </select>
             </div>
             <button type="submit" class="btn btn-primary">
               <i class="fa-solid fa-magnifying-glass me-2" aria-hidden="true"></i>Cari
@@ -176,10 +163,10 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
 
         <!-- Tabel pengguna -->
         <section class="card-surface table-card" aria-labelledby="judul-tabel">
-          <h2 class="visually-hidden" id="judul-tabel">Daftar pengguna</h2>
+          <h2 class="visually-hidden" id="judul-tabel">Daftar mahasiswa</h2>
           <div class="table-responsive">
             <table class="table table-users">
-              <caption class="visually-hidden">Daftar pengguna dan peminjam ruang</caption>
+              <caption class="visually-hidden">Daftar mahasiswa dan peminjam ruang</caption>
               <thead>
                 <tr>
                   <th scope="col" class="col-no">No</th>
@@ -188,21 +175,18 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
                   <th scope="col">Username</th>
                   <th scope="col">Email</th>
                   <th scope="col">Kelas</th>
-                  <th scope="col" class="col-peran">Peran</th>
                   <th scope="col" class="col-aksi">Aksi</th>
                 </tr>
               </thead>
               <tbody id="tabel-pengguna">
                 <?php foreach ($users as $index => $user): ?>
-                  <?php $roleLabel = $user['role'] === 'admin' ? 'Admin' : 'Mahasiswa'; ?>
-                  <tr data-role="<?php echo $escapeHtml($user['role']); ?>">
+                  <tr>
                     <td class="tabular"><?php echo $index + 1; ?></td>
                     <td><?php echo $escapeHtml($user['nama']); ?></td>
                     <td class="tabular"><?php echo $escapeHtml($user['nim'] !== '' ? $user['nim'] : '—'); ?></td>
                     <td><?php echo $escapeHtml($user['username']); ?></td>
                     <td><?php echo $escapeHtml($user['email'] ?? '—'); ?></td>
                     <td><?php echo $escapeHtml($user['kelas'] !== '' ? $user['kelas'] : '—'); ?></td>
-                    <td><?php echo $roleLabel; ?></td>
                     <td class="text-nowrap">
                       <button type="button" class="btn-aksi btn-ubah"
                               data-id="<?php echo $escapeHtml((string) $user['id_pengguna']); ?>"
@@ -211,15 +195,13 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
                               data-username="<?php echo $escapeHtml($user['username']); ?>"
                               data-email="<?php echo $escapeHtml($user['email'] ?? ''); ?>"
                               data-kelas="<?php echo $escapeHtml($user['kelas']); ?>"
-                              data-role="<?php echo $escapeHtml($user['role']); ?>"
-                              aria-label="Edit pengguna <?php echo $escapeHtml($user['nama']); ?>">Edit</button>
+                              aria-label="Edit mahasiswa <?php echo $escapeHtml($user['nama']); ?>">Edit</button>
                       <button type="button" class="btn-aksi is-danger btn-hapus"
                               data-id="<?php echo $escapeHtml((string) $user['id_pengguna']); ?>"
                               data-nama="<?php echo $escapeHtml($user['nama']); ?>"
                               data-nim="<?php echo $escapeHtml($user['nim']); ?>"
                               data-username="<?php echo $escapeHtml($user['username']); ?>"
-                              data-role="<?php echo $escapeHtml($user['role']); ?>"
-                              aria-label="Hapus pengguna <?php echo $escapeHtml($user['nama']); ?>">Hapus</button>
+                              aria-label="Hapus mahasiswa <?php echo $escapeHtml($user['nama']); ?>">Hapus</button>
                     </td>
                   </tr>
                 <?php endforeach; ?>
@@ -228,12 +210,12 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
           </div>
           <div class="empty-state text-center" id="keadaan-kosong" hidden>
             <i class="fa-solid fa-users-slash fa-2x mb-2" aria-hidden="true"></i>
-            <p class="mb-0" id="teks-kosong">Belum ada data pengguna.</p>
+            <p class="mb-0" id="teks-kosong">Belum ada data mahasiswa.</p>
           </div>
         </section>
 
         <div class="pagination-bar">
-          <p class="mb-0" id="info-halaman">Belum ada data pengguna.</p>
+          <p class="mb-0" id="info-halaman">Belum ada data mahasiswa.</p>
           <nav aria-label="Navigasi halaman pengguna">
             <ul class="pagination" id="pagination-pengguna"></ul>
           </nav>
@@ -252,7 +234,7 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
           <input type="hidden" name="csrf_token" value="<?php echo $escapeHtml($csrfToken); ?>">
           <input type="hidden" name="id" id="field-id" value="<?php echo $escapeHtml($formValues['id']); ?>">
           <div class="modal-header">
-            <h2 class="modal-title" id="judul-modal-pengguna">Tambah Pengguna</h2>
+            <h2 class="modal-title" id="judul-modal-pengguna">Tambah Mahasiswa</h2>
             <button type="button" class="btn-close" data-modal-dismiss aria-label="Tutup"></button>
           </div>
           <div class="modal-body">
@@ -292,15 +274,6 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
               <div class="invalid-feedback" id="err-kelas">Kelas maksimal 20 karakter.</div>
             </div>
             <div>
-              <label for="field-role" class="form-label">Peran <span class="text-danger" aria-hidden="true">*</span></label>
-              <select class="form-select" id="field-role" name="role" required aria-describedby="err-role">
-                <option value="">Pilih peran</option>
-                <option value="mahasiswa" <?php echo $formValues['role'] === 'mahasiswa' ? 'selected' : ''; ?>>Mahasiswa</option>
-                <option value="admin" <?php echo $formValues['role'] === 'admin' ? 'selected' : ''; ?>>Admin</option>
-              </select>
-              <div class="invalid-feedback" id="err-role">Peran wajib dipilih.</div>
-            </div>
-            <div>
               <label for="field-password" class="form-label">Password
                 <?php if ($formValues['id'] === ''): ?>
                   <span class="text-danger" aria-hidden="true">*</span>
@@ -330,11 +303,11 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
           <input type="hidden" name="csrf_token" value="<?php echo $escapeHtml($csrfToken); ?>">
           <input type="hidden" name="id" id="hapus-id">
           <div class="modal-header">
-            <h2 class="modal-title" id="judul-modal-hapus">Hapus Pengguna</h2>
+            <h2 class="modal-title" id="judul-modal-hapus">Hapus Mahasiswa</h2>
             <button type="button" class="btn-close" data-modal-dismiss aria-label="Tutup"></button>
           </div>
           <div class="modal-body">
-            <p class="mb-0">Anda yakin ingin menghapus pengguna berikut?</p>
+            <p class="mb-0">Anda yakin ingin menghapus mahasiswa berikut?</p>
             <div class="confirm-box" id="hapus-ringkasan"></div>
             <p class="confirm-warning">Tindakan ini tidak dapat dibatalkan.</p>
           </div>

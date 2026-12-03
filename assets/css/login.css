@@ -49,6 +49,7 @@
 }
 
 .login-card-heading h1 {
+  text-align: center;
   margin: 0;
   font-size: 24px;
   line-height: 32px;
@@ -126,10 +127,11 @@
 }
 
 .register-terms {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
+  row-gap: 4px;
   margin: 14px 0;
 }
 
@@ -147,9 +149,8 @@
 }
 
 .register-terms .invalid-feedback {
-  position: absolute;
-  top: 100%;
-  left: 25px;
+  position: static;
+  grid-column: 2;
 }
 
 .register-terms .form-check-input.is-invalid {

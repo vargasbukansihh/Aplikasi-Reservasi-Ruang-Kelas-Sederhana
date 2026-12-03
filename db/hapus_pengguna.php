@@ -39,21 +39,13 @@ if ($userId === (int) $_SESSION['id_pengguna']) {
 
 try {
     $existingStatement = $conn->prepare(
-        'SELECT role FROM pengguna WHERE id_pengguna = :id'
+        "SELECT id_pengguna FROM pengguna
+         WHERE id_pengguna = :id AND role = 'mahasiswa'"
     );
     $existingStatement->execute(['id' => $userId]);
     $existingUser = $existingStatement->fetch(PDO::FETCH_ASSOC);
     if (!$existingUser) {
-        $redirect('Pengguna yang akan dihapus tidak ditemukan.', 'danger');
-    }
-
-    if (
-        $existingUser['role'] === 'admin'
-        && (int) $conn->query(
-            "SELECT COUNT(*) FROM pengguna WHERE role = 'admin'"
-        )->fetchColumn() <= 1
-    ) {
-        $redirect('Admin terakhir tidak dapat dihapus.', 'danger');
+        $redirect('Mahasiswa yang akan dihapus tidak ditemukan.', 'danger');
     }
 
     $reservationCount = $conn->prepare(
@@ -62,7 +54,7 @@ try {
     $reservationCount->execute(['id' => $userId]);
     if ((int) $reservationCount->fetchColumn() > 0) {
         $redirect(
-            'Pengguna tidak dapat dihapus karena memiliki riwayat reservasi.',
+            'Mahasiswa tidak dapat dihapus karena memiliki riwayat reservasi.',
             'danger'
         );
     }
@@ -72,9 +64,9 @@ try {
 } catch (PDOException $exception) {
     error_log('User deletion failed: ' . $exception->getMessage());
     $message = $exception->getCode() === '23000'
-        ? 'Pengguna tidak dapat dihapus karena masih terkait dengan data reservasi.'
-        : 'Pengguna tidak dapat dihapus karena terjadi kesalahan database.';
+        ? 'Mahasiswa tidak dapat dihapus karena masih terkait dengan data reservasi.'
+        : 'Mahasiswa tidak dapat dihapus karena terjadi kesalahan database.';
     $redirect($message, 'danger');
 }
 
-$redirect('Pengguna berhasil dihapus.');
+$redirect('Mahasiswa berhasil dihapus.');

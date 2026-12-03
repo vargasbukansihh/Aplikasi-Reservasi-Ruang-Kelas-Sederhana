@@ -97,12 +97,7 @@ $reservationStatusClasses = [
           </li>
           <li class="nav-item">
             <a class="nav-link" href="data_pengguna.php">
-              <i class="fa-solid fa-users" aria-hidden="true"></i>Pengguna
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="reservasi.php">
-              <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>Reservasi
+              <i class="fa-solid fa-users" aria-hidden="true"></i>Mahasiswa
             </a>
           </li>
           <li class="nav-item">
@@ -143,8 +138,8 @@ $reservationStatusClasses = [
             <h1 class="page-title">Dashboard</h1>
             <p class="page-subtitle">Ringkasan ruang dan reservasi hari ini</p>
           </div>
-          <a class="btn btn-primary" href="reservasi.php">
-            <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Reservasi Baru
+          <a class="btn btn-primary" href="jadwal.php">
+            <i class="fa-solid fa-calendar-days me-2" aria-hidden="true"></i>Jadwal Reservasi
           </a>
         </div>
 
