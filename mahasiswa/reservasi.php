@@ -433,14 +433,14 @@ $reservationStatusClasses = [
                                   data-start="<?php echo $escapeHtml($startTime); ?>"
                                   data-end="<?php echo $escapeHtml($endTime); ?>"
                                   data-purpose="<?php echo $escapeHtml((string) $reservation['keperluan']); ?>">
-                            Edit
+                            <i class="fa-solid fa-pen-to-square me-2" aria-hidden="true"></i>Edit
                           </button>
                           <button type="button" class="btn btn-outline-danger btn-sm"
                                   data-reservation-delete
                                   data-id="<?php echo $escapeHtml((string) $reservation['id_reservasi']); ?>"
                                   data-room="<?php echo $escapeHtml((string) $reservation['nama_ruang']); ?>"
                                   data-date="<?php echo $escapeHtml($formattedDate ? $formattedDate->format('d/m/Y') : (string) $reservation['tanggal']); ?>">
-                            Hapus
+                            <i class="fa-solid fa-trash-can me-2" aria-hidden="true"></i>Hapus
                           </button>
                         </div>
                       <?php else: ?>
@@ -556,7 +556,9 @@ $reservationStatusClasses = [
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-modal-dismiss>Batal</button>
-            <button type="submit" class="btn btn-danger">Hapus Reservasi</button>
+            <button type="submit" class="btn btn-danger">
+              <i class="fa-solid fa-trash-can me-2" aria-hidden="true"></i>Hapus Reservasi
+            </button>
           </div>
         </form>
       </div>

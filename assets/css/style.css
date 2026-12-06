@@ -315,6 +315,9 @@ a { color: var(--text-link); }
 
 /* Aksi teks (Edit / Hapus) */
 .btn-aksi {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 4px 2px;
   border: 0;
   background: none;

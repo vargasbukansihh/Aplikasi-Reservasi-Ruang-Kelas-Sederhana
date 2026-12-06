@@ -283,7 +283,9 @@ $roomsJson = json_encode(
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-modal-dismiss>Batal</button>
-            <button type="submit" class="btn btn-danger">Hapus</button>
+            <button type="submit" class="btn btn-danger">
+              <i class="fa-solid fa-trash-can me-2" aria-hidden="true"></i>Hapus
+            </button>
           </div>
         </form>
       </div>

@@ -63,11 +63,15 @@
 
   function createAction(label, className, room) {
     var button = document.createElement('button');
+    var icon = document.createElement('i');
     button.type = 'button';
     button.className = 'btn-aksi ' + className;
     button.dataset.id = room.id;
     button.setAttribute('aria-label', label + ' ruang ' + room.nama);
-    button.textContent = label;
+    icon.className = 'fa-solid ' + (label === 'Edit' ? 'fa-pen-to-square' : 'fa-trash-can');
+    icon.setAttribute('aria-hidden', 'true');
+    button.appendChild(icon);
+    button.appendChild(document.createTextNode(label));
     return button;
   }
 

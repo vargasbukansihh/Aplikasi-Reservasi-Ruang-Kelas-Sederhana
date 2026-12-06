@@ -195,13 +195,17 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
                               data-username="<?php echo $escapeHtml($user['username']); ?>"
                               data-email="<?php echo $escapeHtml($user['email'] ?? ''); ?>"
                               data-kelas="<?php echo $escapeHtml($user['kelas']); ?>"
-                              aria-label="Edit mahasiswa <?php echo $escapeHtml($user['nama']); ?>">Edit</button>
+                              aria-label="Edit mahasiswa <?php echo $escapeHtml($user['nama']); ?>">
+                        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>Edit
+                      </button>
                       <button type="button" class="btn-aksi is-danger btn-hapus"
                               data-id="<?php echo $escapeHtml((string) $user['id_pengguna']); ?>"
                               data-nama="<?php echo $escapeHtml($user['nama']); ?>"
                               data-nim="<?php echo $escapeHtml($user['nim']); ?>"
                               data-username="<?php echo $escapeHtml($user['username']); ?>"
-                              aria-label="Hapus mahasiswa <?php echo $escapeHtml($user['nama']); ?>">Hapus</button>
+                              aria-label="Hapus mahasiswa <?php echo $escapeHtml($user['nama']); ?>">
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>Hapus
+                      </button>
                     </td>
                   </tr>
                 <?php endforeach; ?>
@@ -313,7 +317,9 @@ $currentAdminName = $escapeHtml((string) ($_SESSION['nama'] ?? 'Admin'));
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-modal-dismiss>Batal</button>
-            <button type="submit" class="btn btn-danger">Hapus</button>
+            <button type="submit" class="btn btn-danger">
+              <i class="fa-solid fa-trash-can me-2" aria-hidden="true"></i>Hapus
+            </button>
           </div>
         </form>
       </div>
