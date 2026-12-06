@@ -146,7 +146,7 @@ $roomsJson = json_encode(
             <p class="page-subtitle">Kelola master data ruang kelas</p>
           </div>
           <button type="button" class="btn btn-primary" id="btn-tambah-ruang"
-                  data-modal-target="#modal-ruang">
+                  data-bs-toggle="modal" data-bs-target="#modal-ruang">
             <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Tambah Ruang
           </button>
         </div>
@@ -227,7 +227,7 @@ $roomsJson = json_encode(
           <input type="hidden" name="id" id="field-id-ruang" value="<?php echo $escapeHtml($formValues['id']); ?>">
           <div class="modal-header">
             <h2 class="modal-title" id="judul-modal-ruang">Tambah Ruang</h2>
-            <button type="button" class="btn-close" data-modal-dismiss aria-label="Tutup"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
           </div>
           <div class="modal-body">
             <div>
@@ -258,7 +258,7 @@ $roomsJson = json_encode(
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-modal-dismiss>Batal</button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
             <button type="submit" class="btn btn-primary" id="btn-simpan-ruang">Simpan</button>
           </div>
         </form>
@@ -274,7 +274,7 @@ $roomsJson = json_encode(
           <input type="hidden" name="id" id="hapus-id-ruang">
           <div class="modal-header">
             <h2 class="modal-title" id="judul-modal-hapus-ruang">Hapus Ruang</h2>
-            <button type="button" class="btn-close" data-modal-dismiss aria-label="Tutup"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
           </div>
           <div class="modal-body">
             <p class="mb-0">Anda yakin ingin menghapus ruang berikut?</p>
@@ -282,7 +282,7 @@ $roomsJson = json_encode(
             <p class="confirm-warning">Tindakan ini tidak dapat dibatalkan.</p>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-modal-dismiss>Batal</button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
             <button type="submit" class="btn btn-danger">
               <i class="fa-solid fa-trash-can me-2" aria-hidden="true"></i>Hapus
             </button>
@@ -296,6 +296,7 @@ $roomsJson = json_encode(
     window.roomData = <?php echo $roomsJson; ?>;
     window.reopenRoomModal = <?php echo $showRoomModal ? 'true' : 'false'; ?>;
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="../assets/js/modal.js"></script>
   <script src="../assets/js/ruang.js"></script>
 </body>
