@@ -1,54 +1,59 @@
 <?php
-require_once __DIR__ . '/auth.php';
-requireAdminAccess();
-require_once __DIR__ . '/koneksi.php';
+session_start();
+include "koneksi.php";
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: ../admin/ruang.php');
+if (!isset($_SESSION['role']) || $_SESSION['role'] != "admin") {
+    header("Location: ../login.php");
     exit;
 }
 
-$csrfToken = $_SESSION['csrf_ruang'] ?? '';
-$submittedToken = $_POST['csrf_token'] ?? '';
-if (
-    !is_string($csrfToken)
-    || !is_string($submittedToken)
-    || !hash_equals($csrfToken, $submittedToken)
-) {
-    header('Location: ../admin/ruang.php');
+if ($_SERVER['REQUEST_METHOD'] != "POST") {
+    header("Location: ../admin/ruang.php");
     exit;
 }
 
-$id = $_POST['id'] ?? '';
-$nama = $_POST['nama'] ?? '';
-$lokasi = $_POST['lokasi'] ?? '';
-$kapasitas = $_POST['kapasitas'] ?? '';
-$statusAktif = isset($_POST['aktif']) ? 1 : 0;
+$error = array();
+$f_id = (int)$_POST['id_ruang'];
+$f_nama = trim($_POST['nama_ruang']);
+$f_kapasitas = trim($_POST['kapasitas']);
+$f_lokasi = trim($_POST['lokasi']);
+$f_aktif = isset($_POST['status_aktif']) ? 1 : 0;
 
-$statement = $conn->prepare(
-    'UPDATE ruang
-     SET nama_ruang = :nama,
-         lokasi = :lokasi,
-         kapasitas = :kapasitas,
-         status_aktif = :status_aktif
-     WHERE id_ruang = :id'
-);
-$result = $statement->execute([
-    'nama' => $nama,
-    'lokasi' => $lokasi,
-    'kapasitas' => $kapasitas,
-    'status_aktif' => $statusAktif,
-    'id' => $id,
-]);
+$nama = mysqli_real_escape_string($koneksi, $f_nama);
+$lokasi = mysqli_real_escape_string($koneksi, $f_lokasi);
 
-if ($result) {
-    $_SESSION['ruang_notice'] = 'Perubahan ruang berhasil disimpan.';
-    $_SESSION['ruang_notice_type'] = 'success';
+if ($f_nama == "") {
+    $error['nama_ruang'] = "Nama ruang wajib diisi.";
 } else {
-    $_SESSION['ruang_notice'] = 'Ruang gagal diubah.';
-    $_SESSION['ruang_notice_type'] = 'danger';
+    $cek = mysqli_query($koneksi, "SELECT * FROM ruang WHERE nama_ruang='$nama' AND id_ruang != $f_id AND dihapus_pada IS NULL");
+    if (mysqli_num_rows($cek) > 0) {
+        $error['nama_ruang'] = "Nama ruang sudah digunakan.";
+    }
+}
+if ($f_kapasitas == "") {
+    $error['kapasitas'] = "Kapasitas wajib diisi.";
+} elseif (!is_numeric($f_kapasitas) || $f_kapasitas < 1) {
+    $error['kapasitas'] = "Kapasitas harus berupa angka lebih dari 0.";
+}
+if ($f_lokasi == "") {
+    $error['lokasi'] = "Lokasi wajib diisi.";
 }
 
-unset($_SESSION['ruang_form_values'], $_SESSION['ruang_reopen_modal']);
-header('Location: ../admin/ruang.php');
+if (count($error) > 0) {
+    $_SESSION['form_ruang'] = array(
+        'aksi' => 'ubah',
+        'id' => $f_id,
+        'nama' => $f_nama,
+        'kapasitas' => $f_kapasitas,
+        'lokasi' => $f_lokasi,
+        'aktif' => $f_aktif,
+        'error' => $error
+    );
+    header("Location: ../admin/ruang.php");
+    exit;
+}
+
+$kapasitas = (int)$f_kapasitas;
+mysqli_query($koneksi, "UPDATE ruang SET nama_ruang='$nama', kapasitas=$kapasitas, lokasi='$lokasi', status_aktif=$f_aktif WHERE id_ruang=$f_id");
+header("Location: ../admin/ruang.php?sukses=ubah");
 exit;

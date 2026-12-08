@@ -1,157 +1,144 @@
 <?php
 session_start();
+include "db/koneksi.php";
 
-$destinations = [
-    'admin' => 'admin/dasboard1.php',
-    'mahasiswa' => 'mahasiswa/dasboard.php',
-];
-$sessionRole = $_SESSION['role'] ?? null;
-if (
-    isset($_SESSION['id_pengguna'])
-    && is_string($sessionRole)
-    && isset($destinations[$sessionRole])
-) {
-    header('Location: ' . $destinations[$sessionRole]);
+if (isset($_SESSION['role'])) {
+    if ($_SESSION['role'] == "admin") {
+        header("Location: admin/dashboard.php");
+    } else {
+        header("Location: mahasiswa/mahasiswa-dashboard.php");
+    }
     exit;
 }
 
-require_once __DIR__ . '/db/koneksi.php';
+$pesan = "";
+$error_username = "";
+$error_password = "";
 
-$loginError = '';
-$loginSuccess = $_SESSION['password_reset_success']
-    ?? $_SESSION['registration_success']
-    ?? '';
-unset($_SESSION['registration_success'], $_SESSION['password_reset_success']);
-if (!is_string($loginSuccess)) {
-    $loginSuccess = '';
-}
-$identity = '';
+if (isset($_POST['username'])) {
+    $username = mysqli_real_escape_string($koneksi, trim($_POST['username']));
+    $password = $_POST['password'];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $identity = $_POST['identitas'] ?? '';
-    $password = $_POST['password'] ?? '';
+    if ($username == "") {
+        $error_username = "Username atau NIM wajib diisi.";
+    }
+    if ($password == "") {
+        $error_password = "Password wajib diisi.";
+    }
 
-    if (!is_string($identity) || !is_string($password)) {
-        $loginError = 'Username/NIM atau password tidak sesuai.';
-        $identity = '';
-    } else {
-        $identity = trim($identity);
+    if ($error_username == "" && $error_password == "") {
+        $query = mysqli_query($koneksi, "SELECT * FROM pengguna WHERE username='$username' OR nim='$username'");
+        $cek = mysqli_num_rows($query);
 
-        if ($identity === '' || $password === '') {
-            $loginError = 'Username/NIM atau password tidak sesuai.';
-        } else {
-            $statement = $conn->prepare(
-                'SELECT id_pengguna, nama, password, role
-                 FROM pengguna
-                 WHERE nim = :nim OR username = :username'
-            );
-            $statement->execute([
-                'nim' => $identity,
-                'username' => $identity,
-            ]);
-            $matchingUsers = $statement->fetchAll(PDO::FETCH_ASSOC);
-            $user = null;
-            foreach ($matchingUsers as $candidate) {
-                if (
-                    isset($destinations[$candidate['role']])
-                    && password_verify($password, (string) $candidate['password'])
-                ) {
-                    $user = $candidate;
-                    break;
+        if ($cek > 0) {
+            $data = mysqli_fetch_assoc($query);
+
+            if (password_verify($password, $data['password'])) {
+                $_SESSION['id_pengguna'] = $data['id_pengguna'];
+                $_SESSION['nama'] = $data['nama'];
+                $_SESSION['username'] = $data['username'];
+                $_SESSION['role'] = $data['role'];
+
+                if ($data['role'] == "admin") {
+                    header("Location: admin/dashboard.php");
+                } else {
+                    header("Location: mahasiswa/mahasiswa-dashboard.php");
                 }
-            }
-
-            if ($user !== null) {
-                session_regenerate_id(true);
-                $_SESSION['id_pengguna'] = $user['id_pengguna'];
-                $_SESSION['nama'] = $user['nama'];
-                $_SESSION['role'] = $user['role'];
-
-                header('Location: ' . $destinations[$user['role']]);
                 exit;
             }
-
-            $loginError = 'Username/NIM atau password tidak sesuai.';
         }
+
+        $pesan = "Username/NIM atau password salah.";
     }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Masuk - Reservasi Kelas</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
-  <link href="assets/css/base.css" rel="stylesheet">
-  <link href="assets/css/style.css" rel="stylesheet">
-  <link href="assets/css/login.css" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login - Reservasi Kelas</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="assets/css/style.css" rel="stylesheet">
 </head>
-<body class="login-page">
-  <main class="login-layout">
-    <a class="login-brand" href="login.php" aria-label="Reservasi Kelas, halaman masuk">
-      <img class="brand-mark brand-logo" src="assets/img/logo pbl.png" alt="" aria-hidden="true">
-      <span>Reservasi Kelas</span>
-    </a>
+<body class="auth-page d-flex flex-column align-items-center justify-content-center px-3">
 
-    <section class="card-surface login-card" aria-labelledby="judul-login">
-      <header class="login-card-heading">
-        <h1 id="judul-login">Login</h1>
-      </header>
+    <div class="brand d-flex align-items-center gap-2 mb-3">
+        <img src="assets/img/logo%20pbl.png" alt="Logo">
+        <span>Reservasi Kelas</span>
+    </div>
 
-      <div id="pesan-login" class="login-feedback" role="status" aria-live="polite"
-           <?php echo $loginError === '' && $loginSuccess === '' ? 'hidden' : ''; ?>>
-        <?php echo htmlspecialchars($loginError !== '' ? $loginError : $loginSuccess, ENT_QUOTES, 'UTF-8'); ?>
-      </div>
+    <div class="login-card shadow-sm">
+        <h1>Login</h1>
 
-      <form id="form-login" method="post" action="login.php" novalidate>
-        <div class="login-field">
-          <label for="identitas-login" class="form-label">Username / NIM</label>
-          <input type="text" class="form-control" id="identitas-login" name="identitas"
-                 placeholder="Username atau NIM" autocomplete="username"
-                 value="<?php echo htmlspecialchars($identity, ENT_QUOTES, 'UTF-8'); ?>"
-                 required aria-describedby="err-identitas-login">
-          <div class="invalid-feedback" id="err-identitas-login">Username atau NIM wajib diisi.</div>
-        </div>
+        <?php if (isset($_GET['daftar']) && $_GET['daftar'] == "berhasil") { ?>
+            <div class="alert alert-success py-2 small" role="alert">Pendaftaran berhasil. Silakan login.</div>
+        <?php } ?>
+        <?php if (isset($_GET['reset']) && $_GET['reset'] == "berhasil") { ?>
+            <div class="alert alert-success py-2 small" role="alert">Password berhasil diubah. Silakan login.</div>
+        <?php } ?>
 
-        <div class="login-field">
-          <label for="password-login" class="form-label">Password</label>
-          <div class="login-password-field">
-            <input type="password" class="form-control" id="password-login" name="password"
-                   placeholder="Masukkan password" autocomplete="current-password"
-                   required aria-describedby="err-password-login">
-            <div class="invalid-feedback" id="err-password-login">Password wajib diisi.</div>
-            <button type="button" class="login-password-toggle" id="toggle-password-login"
-                    aria-label="Tampilkan password" aria-pressed="false">
-              <i class="fa-solid fa-eye" aria-hidden="true"></i>
+        <?php if ($pesan != "") { ?>
+            <div class="alert alert-danger py-2 small" role="alert"><?php echo $pesan; ?></div>
+        <?php } ?>
+
+        <form action="login.php" method="post">
+            <div class="mb-3">
+                <label for="username" class="form-label">Username / NIM</label>
+                <input type="text" class="form-control <?php if ($error_username != "") { echo 'border-danger'; } ?>" id="username" name="username"
+                       placeholder="Username atau NIM"
+                       value="<?php if (isset($_POST['username'])) { echo $_POST['username']; } ?>">
+                <?php if ($error_username != "") { ?>
+                    <div class="text-danger small mt-1"><?php echo $error_username; ?></div>
+                <?php } ?>
+            </div>
+
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <div class="position-relative">
+                    <input type="password" class="form-control pe-5 <?php if ($error_password != "") { echo 'border-danger'; } ?>" id="password" name="password"
+                           placeholder="Masukkan password">
+                    <button type="button" class="toggle-password" id="togglePassword" aria-label="Tampilkan password">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+                <?php if ($error_password != "") { ?>
+                    <div class="text-danger small mt-1"><?php echo $error_password; ?></div>
+                <?php } ?>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="remember" name="remember">
+                    <label class="form-check-label" for="remember">Ingat saya</label>
+                </div>
+                <a href="lupa-password.php" class="link-dark-underline link-small">Lupa password?</a>
+            </div>
+
+            <button type="submit" class="btn btn-masuk w-100">
+                <i class="fa-solid fa-right-to-bracket me-2"></i>Masuk
             </button>
-          </div>
-        </div>
 
-        <div class="login-options">
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="ingat-saya" name="ingat">
-            <label class="form-check-label" for="ingat-saya">Ingat saya</label>
-          </div>
-          <a class="login-text-button" id="lupa-password" href="lupa_password.php">Lupa password?</a>
-        </div>
+            <p class="register-text text-center mt-3 mb-0">
+                Belum punya akun?
+                <a href="register.php" class="link-dark-underline ms-1">Daftar</a>
+            </p>
+        </form>
+    </div>
 
-        <button type="submit" class="btn btn-primary login-submit">
-          <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Masuk
-        </button>
-      </form>
-
-      <p class="login-register">
-        Belum punya akun? <a href="registrasi.php">Daftar</a>
-      </p>
-    </section>
-
-  </main>
-
-  <script src="assets/js/login.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const pwd = document.getElementById('password');
+        const icon = document.querySelector('#togglePassword i');
+        document.getElementById('togglePassword').addEventListener('click', () => {
+            const show = pwd.type === 'password';
+            pwd.type = show ? 'text' : 'password';
+            icon.classList.toggle('fa-eye', !show);
+            icon.classList.toggle('fa-eye-slash', show);
+        });
+    </script>
 </body>
 </html>

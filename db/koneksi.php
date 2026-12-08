@@ -2,12 +2,9 @@
 $host = "localhost";
 $user = "root";
 $pass = "";
-$db   = "db_reservasikelas";
+$db = "db_reservasikelas";
 
-try {
-    $conn = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $user, $pass);
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch (PDOException $e) {
-    die("Koneksi gagal: " . $e->getMessage());
+$koneksi = mysqli_connect($host, $user, $pass, $db); if(!$koneksi){
+echo "Gagal konek: " . die(mysqli_error($koneksi));
 }
 ?>
