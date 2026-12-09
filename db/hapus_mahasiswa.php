@@ -21,7 +21,6 @@ if (mysqli_num_rows($cek) > 0) {
     exit;
 }
 
-mysqli_query($koneksi, "DELETE FROM password_reset_tokens WHERE id_pengguna=$id");
 mysqli_query($koneksi, "DELETE FROM pengguna WHERE id_pengguna=$id AND role='mahasiswa'");
 header("Location: ../admin/mahasiswa.php?sukses=hapus");
 exit;

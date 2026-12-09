@@ -77,10 +77,6 @@ if (isset($_POST['username'])) {
         <?php if (isset($_GET['daftar']) && $_GET['daftar'] == "berhasil") { ?>
             <div class="alert alert-success py-2 small" role="alert">Pendaftaran berhasil. Silakan login.</div>
         <?php } ?>
-        <?php if (isset($_GET['reset']) && $_GET['reset'] == "berhasil") { ?>
-            <div class="alert alert-success py-2 small" role="alert">Password berhasil diubah. Silakan login.</div>
-        <?php } ?>
-
         <?php if ($pesan != "") { ?>
             <div class="alert alert-danger py-2 small" role="alert"><?php echo $pesan; ?></div>
         <?php } ?>
@@ -110,12 +106,9 @@ if (isset($_POST['username'])) {
                 <?php } ?>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div class="form-check mb-0">
-                    <input class="form-check-input" type="checkbox" id="remember" name="remember">
-                    <label class="form-check-label" for="remember">Ingat saya</label>
-                </div>
-                <a href="lupa-password.php" class="link-dark-underline link-small">Lupa password?</a>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="remember" name="remember">
+                <label class="form-check-label" for="remember">Ingat saya</label>
             </div>
 
             <button type="submit" class="btn btn-masuk w-100">

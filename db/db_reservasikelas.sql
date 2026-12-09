@@ -21,20 +21,6 @@ SET time_zone = "+00:00";
 -- Database: `db_reservasikelas`
 --
 
--- --------------------------------------------------------
-
---
--- Table structure for table `password_reset_tokens`
---
-
-CREATE TABLE `password_reset_tokens` (
-  `id_pengguna` int NOT NULL,
-  `token_hash` char(64) NOT NULL,
-  `expires_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
--- --------------------------------------------------------
-
 --
 -- Table structure for table `pengguna`
 --
@@ -118,14 +104,6 @@ INSERT INTO `ruang` (`id_ruang`, `nama_ruang`, `lokasi`, `kapasitas`, `status_ak
 --
 
 --
--- Indexes for table `password_reset_tokens`
---
-ALTER TABLE `password_reset_tokens`
-  ADD PRIMARY KEY (`id_pengguna`),
-  ADD UNIQUE KEY `uq_password_reset_token_hash` (`token_hash`),
-  ADD KEY `idx_password_reset_expires_at` (`expires_at`);
-
---
 -- Indexes for table `pengguna`
 --
 ALTER TABLE `pengguna`
@@ -173,12 +151,6 @@ ALTER TABLE `ruang`
 --
 -- Constraints for dumped tables
 --
-
---
--- Constraints for table `password_reset_tokens`
---
-ALTER TABLE `password_reset_tokens`
-  ADD CONSTRAINT `fk_password_reset_pengguna` FOREIGN KEY (`id_pengguna`) REFERENCES `pengguna` (`id_pengguna`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `reservasi`
