@@ -161,7 +161,7 @@ $q_tersedia = mysqli_query($koneksi, "SELECT * FROM ruang
                                                 <td><?php echo $r['nama_ruang']; ?></td>
                                                 <td class="text-nowrap"><?php echo substr($r['jam_mulai'], 0, 5); ?>–<?php echo substr($r['jam_selesai'], 0, 5); ?></td>
                                                 <td><?php echo $r['keperluan']; ?></td>
-                                                <td><span class="badge rounded-pill text-bg-<?php echo $warna_status[$r['status']]; ?>"><?php echo ucfirst($r['status']); ?></span></td>
+                                                <td><span class="badge rounded-pill text-bg-<?php echo $warna_status[$r['status']]; ?>"><?php echo $r['status'] == "batal" ? "Dibatalkan" : ucfirst($r['status']); ?></span></td>
                                             </tr>
                                         <?php } ?>
                                     </tbody>

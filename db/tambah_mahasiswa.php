@@ -2,11 +2,6 @@
 session_start();
 include "koneksi.php";
 
-if (!isset($_SESSION['role']) || $_SESSION['role'] != "admin") {
-    header("Location: ../login.php");
-    exit;
-}
-
 if ($_SERVER['REQUEST_METHOD'] != "POST") {
     header("Location: ../admin/mahasiswa.php");
     exit;

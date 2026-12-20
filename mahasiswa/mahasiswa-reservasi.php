@@ -37,6 +37,7 @@ if (isset($_SESSION['form_res'])) {
 
 $data = mysqli_query($koneksi, "SELECT reservasi.*, ruang.nama_ruang
     FROM reservasi
+    -- Join gunanya menghubungkan 2+ tabel
     JOIN ruang ON reservasi.id_ruang = ruang.id_ruang
     WHERE reservasi.id_pengguna=$id_pengguna
     ORDER BY reservasi.tanggal DESC, reservasi.jam_mulai DESC");
@@ -110,11 +111,20 @@ $daftar_ruang = mysqli_query($koneksi, "SELECT id_ruang, nama_ruang FROM ruang W
                     if ($_GET['sukses'] == "tambah") echo "Reservasi berhasil diajukan.";
                     if ($_GET['sukses'] == "ubah") echo "Reservasi berhasil diubah.";
                     if ($_GET['sukses'] == "hapus") echo "Reservasi berhasil dihapus.";
+                    if ($_GET['sukses'] == "batalkan") echo "Reservasi berhasil dibatalkan.";
                     ?>
                 </div>
             <?php } ?>
             <?php if (isset($_GET['gagal'])) { ?>
-                <div class="alert alert-danger">Hanya reservasi berstatus diajukan yang dapat diubah atau dihapus.</div>
+                <div class="alert alert-danger">
+                    <?php
+                    if ($_GET['gagal'] == "batalkan") {
+                        echo "Reservasi tidak dapat dibatalkan. Pastikan reservasi masih berstatus Disetujui.";
+                    } else {
+                        echo "Hanya reservasi berstatus diajukan yang dapat diubah atau dihapus.";
+                    }
+                    ?>
+                </div>
             <?php } ?>
 
             <div class="card-brown table-card">
@@ -148,7 +158,7 @@ $daftar_ruang = mysqli_query($koneksi, "SELECT id_ruang, nama_ruang FROM ruang W
                                     <td class="text-nowrap"><?= date("d/m/Y", strtotime($r['tanggal'])) ?></td>
                                     <td class="text-nowrap"><?= substr($r['jam_mulai'], 0, 5) ?>–<?= substr($r['jam_selesai'], 0, 5) ?></td>
                                     <td><?= $r['keperluan'] ?></td>
-                                    <td><span class="badge rounded-pill text-bg-<?= $warna_status[$r['status']] ?>"><?= ucfirst($r['status']) ?></span></td>
+                                    <td><span class="badge rounded-pill text-bg-<?= $warna_status[$r['status']] ?>"><?= $r['status'] == "batal" ? "Dibatalkan" : ucfirst($r['status']) ?></span></td>
                                     <td class="col-fit">
                                         <?php if ($r['status'] == "diajukan") { ?>
                                             <button type="button" class="btn-icon edit" title="Edit" aria-label="Edit"
@@ -161,9 +171,17 @@ $daftar_ruang = mysqli_query($koneksi, "SELECT id_ruang, nama_ruang FROM ruang W
                                                 <i class="fa-solid fa-pen-to-square"></i>
                                             </button>
                                             <button type="button" class="btn-icon delete" title="Hapus" aria-label="Hapus"
+                                                data-action="hapus"
                                                 data-id="<?= $r['id_reservasi'] ?>"
                                                 data-info="<?= $r['nama_ruang'] ?> · <?= date("d/m/Y", strtotime($r['tanggal'])) ?>">
                                                 <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        <?php } elseif ($r['status'] == "disetujui") { ?>
+                                            <button type="button" class="btn-icon delete" title="Batalkan" aria-label="Batalkan"
+                                                data-action="batalkan"
+                                                data-id="<?= $r['id_reservasi'] ?>"
+                                                data-info="<?= $r['nama_ruang'] ?> · <?= date("d/m/Y", strtotime($r['tanggal'])) ?>">
+                                                <i class="fa-solid fa-ban"></i>
                                             </button>
                                         <?php } else { ?>
                                             <span class="text-muted">—</span>
@@ -234,22 +252,22 @@ $daftar_ruang = mysqli_query($koneksi, "SELECT id_ruang, nama_ruang FROM ruang W
     </div>
 
     <!-- Modal Hapus -->
-    <div class="modal fade" id="modalHapus" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="modalKonfirmasiReservasi" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form class="modal-content p-2" method="post" action="../db/hapus_reservasi.php">
-                <input type="hidden" name="id_reservasi" id="hapusId">
+            <form class="modal-content p-2" id="formKonfirmasiReservasi" method="post" action="../db/hapus_reservasi.php">
+                <input type="hidden" name="id_reservasi" id="konfirmasiId">
                 <div class="modal-header border-0">
-                    <h5 class="modal-title">Hapus Reservasi</h5>
+                    <h5 class="modal-title" id="judulKonfirmasiReservasi">Hapus Reservasi</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body pt-0">
-                    <p class="mb-2" style="font-size:.9rem">Anda yakin ingin menghapus pengajuan reservasi berikut?</p>
-                    <div class="delete-info mb-3" id="hapusInfo"></div>
-                    <div class="text-danger" style="font-size:.85rem">Tindakan ini tidak dapat dibatalkan.</div>
+                    <p class="mb-2" style="font-size:.9rem" id="pesanKonfirmasiReservasi">Anda yakin ingin menghapus pengajuan reservasi berikut?</p>
+                    <div class="delete-info mb-3" id="infoKonfirmasiReservasi"></div>
+                    <div class="text-danger" style="font-size:.85rem" id="peringatanKonfirmasiReservasi">Tindakan ini tidak dapat dibatalkan.</div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-danger">Hapus Reservasi</button>
+                    <button type="submit" class="btn btn-danger" id="btnKonfirmasiReservasi">Hapus Reservasi</button>
                 </div>
             </form>
         </div>
@@ -258,7 +276,7 @@ $daftar_ruang = mysqli_query($koneksi, "SELECT id_ruang, nama_ruang FROM ruang W
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const modalRes = new bootstrap.Modal('#modalRes');
-        const modalHapus = new bootstrap.Modal('#modalHapus');
+        const modalKonfirmasiReservasi = new bootstrap.Modal('#modalKonfirmasiReservasi');
         const formRes = document.getElementById('formRes');
 
         function bersihkanError() {
@@ -281,8 +299,8 @@ $daftar_ruang = mysqli_query($koneksi, "SELECT id_ruang, nama_ruang FROM ruang W
             modalRes.show();
         });
 
-        // Edit / Hapus: isi modal dari atribut data-*
-        document.querySelectorAll('.btn-icon').forEach(btn => {
+        // Edit / Hapus / Batalkan: isi modal dari atribut data-*
+        document.querySelectorAll('.btn-icon.edit, .btn-icon.delete[data-action]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const d = btn.dataset;
                 if (btn.classList.contains('edit')) {
@@ -298,9 +316,25 @@ $daftar_ruang = mysqli_query($koneksi, "SELECT id_ruang, nama_ruang FROM ruang W
                     document.getElementById('btnSimpan').textContent = 'Simpan Perubahan';
                     modalRes.show();
                 } else {
-                    document.getElementById('hapusId').value = d.id;
-                    document.getElementById('hapusInfo').textContent = d.info;
-                    modalHapus.show();
+                    const pembatalan = d.action === 'batalkan';
+                    document.getElementById('formKonfirmasiReservasi').action = pembatalan
+                        ? '../db/batalkan_reservasi.php'
+                        : '../db/hapus_reservasi.php';
+                    document.getElementById('konfirmasiId').value = d.id;
+                    document.getElementById('infoKonfirmasiReservasi').textContent = d.info;
+                    document.getElementById('judulKonfirmasiReservasi').textContent = pembatalan
+                        ? 'Batalkan Reservasi'
+                        : 'Hapus Reservasi';
+                    document.getElementById('pesanKonfirmasiReservasi').textContent = pembatalan
+                        ? 'Anda yakin ingin membatalkan reservasi berikut?'
+                        : 'Anda yakin ingin menghapus pengajuan reservasi berikut?';
+                    document.getElementById('peringatanKonfirmasiReservasi').textContent = pembatalan
+                        ? 'Status reservasi akan berubah menjadi Dibatalkan.'
+                        : 'Tindakan ini tidak dapat dibatalkan.';
+                    document.getElementById('btnKonfirmasiReservasi').textContent = pembatalan
+                        ? 'Batalkan Reservasi'
+                        : 'Hapus Reservasi';
+                    modalKonfirmasiReservasi.show();
                 }
             });
         });

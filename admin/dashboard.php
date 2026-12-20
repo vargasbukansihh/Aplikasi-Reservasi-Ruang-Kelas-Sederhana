@@ -32,7 +32,8 @@ $menunggu = mysqli_fetch_assoc($q)['jumlah'];
 // Reservasi hari ini
 $q_hari_ini = mysqli_query($koneksi, "SELECT reservasi.*, ruang.nama_ruang, pengguna.nama
     FROM reservasi
-    JOIN ruang ON reservasi.id_ruang = ruang.id_ruang
+    -- Gunanya join untuk menghubungkan 2+ tabel
+    JOIN ruang ON reservasi.id_ruang = ruang.id_ruang 
     JOIN pengguna ON reservasi.id_pengguna = pengguna.id_pengguna
     WHERE reservasi.tanggal = CURDATE()
     ORDER BY reservasi.jam_mulai");
@@ -46,6 +47,7 @@ $q_tersedia = mysqli_query($koneksi, "SELECT * FROM ruang
     )
     ORDER BY nama_ruang");
 ?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -163,7 +165,7 @@ $q_tersedia = mysqli_query($koneksi, "SELECT * FROM ruang
                                                 <td><?php echo $r['nama_ruang']; ?></td>
                                                 <td class="text-nowrap"><?php echo substr($r['jam_mulai'], 0, 5); ?>–<?php echo substr($r['jam_selesai'], 0, 5); ?></td>
                                                 <td><?php echo $r['nama']; ?></td>
-                                                <td><span class="badge rounded-pill text-bg-<?php echo $warna_status[$r['status']]; ?>"><?php echo ucfirst($r['status']); ?></span></td>
+                                                <td><span class="badge rounded-pill text-bg-<?php echo $warna_status[$r['status']]; ?>"><?php echo $r['status'] == "batal" ? "Dibatalkan" : ucfirst($r['status']); ?></span></td>
                                             </tr>
                                         <?php } ?>
                                     </tbody>

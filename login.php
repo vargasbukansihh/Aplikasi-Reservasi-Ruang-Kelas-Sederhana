@@ -66,7 +66,7 @@ if (isset($_POST['username'])) {
 </head>
 <body class="auth-page d-flex flex-column align-items-center justify-content-center px-3">
 
-    <div class="brand d-flex align-items-center gap-2 mb-3">
+    <div class="brand d-flex align-items-center mb-3">
         <img src="assets/img/logo%20pbl.png" alt="Logo">
         <span>Reservasi Kelas</span>
     </div>

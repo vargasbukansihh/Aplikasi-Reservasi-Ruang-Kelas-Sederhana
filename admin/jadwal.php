@@ -9,6 +9,11 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] != "admin") {
 
 $warna_status = array('diajukan'=>'warning','disetujui'=>'success','ditolak'=>'danger','selesai'=>'primary','batal'=>'secondary');
 
+$perbarui_status = mysqli_query($koneksi, "UPDATE reservasi
+    SET status='selesai'
+    WHERE status='disetujui'
+      AND TIMESTAMP(tanggal, jam_selesai) <= NOW()");
+
 // Filter
 $cari = isset($_GET['cari']) ? trim($_GET['cari']) : "";
 $status = isset($_GET['status']) ? $_GET['status'] : "";
@@ -184,7 +189,7 @@ $daftar_ruang = mysqli_query($koneksi, "SELECT id_ruang, nama_ruang FROM ruang O
                                     <td class="text-nowrap"><?= substr($r['jam_mulai'], 0, 5) ?>–<?= substr($r['jam_selesai'], 0, 5) ?></td>
                                     <td class="peminjam"><div><?= $r['nama'] ?></div><div class="nim"><?= $r['nim'] ?></div></td>
                                     <td><?= $r['keperluan'] ?></td>
-                                    <td><span class="badge rounded-pill text-bg-<?= $warna_status[$r['status']] ?>"><?= ucfirst($r['status']) ?></span></td>
+                                    <td><span class="badge rounded-pill text-bg-<?= $warna_status[$r['status']] ?>"><?= $r['status'] == "batal" ? "Dibatalkan" : ucfirst($r['status']) ?></span></td>
                                     <td class="text-nowrap text-center">
                                         <?php if ($r['status'] == "diajukan") { ?>
                                             <form method="post" action="../db/setujui_reservasi.php" class="d-inline">
